@@ -31,7 +31,7 @@ AI Engineer @ Valor Capital Group | Computer Engineering @ Unicamp (Ranked 1st o
 - **Best Team Award, MBZUAI UGRIP 2025** (selected in the top 3% of 2,000+ international applicants)
 - **7 olympiad gold medals and 2 honorable mentions** across national and international competitions
 - Demo Day finalist at IE University's Santander program in Madrid (90 selected from ~105,000 applicants)
-- Dual **Brazilian and Italian citizenship**; Portuguese (native), English (fluent, EF SET C2)
+- Dual **Brazilian and Italian citizenship**; Portuguese (native), English (fluent, EF SET C2), Spanish (professional working)
 - Long-term goal: founding an AI company
 
 ## Summary
@@ -318,7 +318,7 @@ Selected for one of Brazil's most prestigious merit-based scholarships. The prog
 - **Systems & backend:** FastAPI, Hatchet (distributed orchestration), React, distributed/asynchronous/concurrent pipelines
 - **Developer tools:** Git, Jupyter Notebooks, Linux, PostgreSQL, Neo4j, VS Code, Claude Code, Codex, Cursor, Antigravity
 - **Focus areas:** agentic AI, knowledge graphs, MCP-based tooling, LLM system architecture
-- **Spoken languages:** Portuguese (native), English (fluent, EF SET C2)
+- **Spoken languages:** Portuguese (native), English (fluent, EF SET C2), Spanish (professional working proficiency)
 
 ---
 
@@ -326,6 +326,7 @@ Selected for one of Brazil's most prestigious merit-based scholarships. The prog
 
 - Brazilian, from Campinas, São Paulo; holds **dual Brazilian and Italian citizenship**
 - Interests: photography, attending live sports events, and exploring cities on foot
+- Current side obsession: design and video creation (making videos and good-looking websites)
 - Played soccer and volleyball through school, including on the soccer team during the exchange semester in Canada
 - Long-term goal: founding an AI company
 
@@ -358,6 +359,10 @@ I have a special feeling for Brazil, but I like helping people regardless of geo
 3. **Shipping production systems.** I enjoy the craft, but the pleasure is not the shipping itself; it is what happens after, when people use it
 4. **Research novelty.** An awesome way of generating value for people, and a means to an end rather than the end itself
 5. **Measurable business impact.** Useful evidence that something works, but not what gets me up in the morning
+
+### A belief most people disagree with
+
+I believe LLMs can generate genuinely new ideas: new methods, new theorems, maybe even new forms of life. Whenever I say this, people tell me I'm crazy. My reasoning is that new ideas are never completely new in essence. They are built on top of ideas that already exist, combined in a way nobody tried before. That kind of search is exactly what LLMs are good at, so I don't see a fundamental barrier.
 
 ### Why startups and independence
 
@@ -393,7 +398,7 @@ I have a special feeling for Brazil, but I like helping people regardless of geo
 
 - **Expected graduation:** December 2027 (B.Sc. Computer Engineering, Unicamp)
 - **Citizenship / work authorization:** Brazilian and Italian (EU passport, eligible to work in the EU without sponsorship)
-- **Languages:** Portuguese (native), English (fluent, EF SET C2)
+- **Languages:** Portuguese (native), English (fluent, EF SET C2), Spanish (professional working proficiency)
 - **Location:** Campinas, Brazil; open to international relocation
 - **Availability:** can start full-time programs abroad in January or September. From June to August 2027 I will be in Boston, in person, doing research at MIT
 
