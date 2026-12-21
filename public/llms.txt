@@ -26,7 +26,7 @@ AI Engineer @ Valor Capital Group | Computer Engineering @ Unicamp (Ranked 1st o
 - **Babbage Award (Unicamp, 2026)** for the highest GPA among all 500+ current Computer Engineering students
 - **Southeast finalist, Prêmio Na Prática Protagonismo Universitário 2026** (top 3 in the region, 15 national finalists out of ~9,000 applicants), covered by Exame
 - **Fellow Estudar '25**: one of Brazil's most prestigious merit-based scholarships (Fundação Estudar)
-- **6 scientific publications**: first author of a journal paper (Journal of the Brazilian Computer Society), co-author of 2 MICCAI 2025 LNCS chapters, co-first author of an arXiv challenge paper, and 2 papers at BRACIS/ENIAC 2026 (1 as co-first author)
+- **6 scientific publications**: first author of a journal paper (Journal of the Brazilian Computer Society, SBC's flagship journal), co-author of 2 MICCAI 2025 LNCS chapters, co-first author of an arXiv challenge paper, and 2 papers at BRACIS/ENIAC 2026 (1 as co-first author)
 - **2nd place, Itaú Asset Quant AI Challenge 2025**, among ~1,000 teams and 2,500+ participants
 - **Best Team Award, MBZUAI UGRIP 2025** (selected in the top 3% of 2,000+ international applicants)
 - **7 olympiad gold medals and 2 honorable mentions** across national and international competitions
@@ -142,7 +142,7 @@ High-impact 4-week Summer Internship focused on mitigating customer churn in the
 **Profiles:** [Google Scholar](https://scholar.google.com/citations?hl=en&authuser=2&user=ieyEKR4AAAAJ) | [ResearchGate](https://www.researchgate.net/profile/Matheus-Ferracciu-Scatolin) | [ORCID](https://orcid.org/0009-0003-2014-356X)
 
 ### 1. STELLAR: A Structured, Trustworthy, and Explainable LLM-Led Architecture for Reliable Customer Support (First author)
-Scatolin, M. F., & Pedrini, H. (2026). *Journal of the Brazilian Computer Society*, 32(1), 128-144. The journal is Qualis A2 and Scopus-indexed.
+Scatolin, M. F., & Pedrini, H. (2026). *Journal of the Brazilian Computer Society*, 32(1), 128-144. JBCS is the flagship journal of the Brazilian Computer Society (SBC), Qualis A2 and Scopus-indexed.
 
 - Novel architectural blueprint for reliable, explainable LLM-based customer support: DAG structure, nine specialized modules, eleven predefined workflows, RAG, compliance checks, and human-in-the-loop escalation
 - DOI: https://doi.org/10.5753/jbcs.2026.6044
