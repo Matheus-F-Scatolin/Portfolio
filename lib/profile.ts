@@ -49,9 +49,9 @@ export type Role = {
 export const roles: Role[] = [
   {
     org: "Valor Capital Group",
-    title: "AI Engineer, Tech Summer",
+    title: "AI Engineer",
     dates: "Jun 2026 - Present",
-    place: "San Francisco, CA",
+    place: "San Francisco, then São Paulo",
     kind: "industry",
     summary:
       "Agentic workflows, data pipelines and technical diligence, working directly with José, the firm's Head of AI.",
@@ -178,7 +178,7 @@ export const schools: School[] = [
     place: "Campinas, Brazil",
     detail: "1st of 102 · GPA 3.94/4.0",
     photo: {
-      src: "/gallery/unicamp-admission.jpg",
+      src: "/gallery/school/unicamp-admission.webp",
       alt: "Me and three other students with our universities and courses painted on our arms after the entrance exams",
       position: "50% 35%",
     },
@@ -192,6 +192,11 @@ export const schools: School[] = [
     dates: "Feb 2016 - Dec 2022",
     place: "Brazil",
     detail: "Valedictorian in 9th and 12th grade · Final grade 99%",
+    photo: {
+      src: "/gallery/school/ilimit-speech.webp",
+      alt: "Giving the valedictorian speech at Ilimit with a classmate, both in graduation gowns with blue sashes",
+      position: "50% 35%",
+    },
   },
   {
     id: "canada",
@@ -203,7 +208,7 @@ export const schools: School[] = [
     place: "Red Deer, Alberta, Canada",
     detail: "96% average · 99% in Calculus",
     photo: {
-      src: "/gallery/canada-flag.jpg",
+      src: "/gallery/school/canada-flag.webp",
       alt: "My Canadian flag, marked Red Deer, AB, 2022, covered in goodbye messages from my classmates",
     },
   },
@@ -217,7 +222,7 @@ export const schools: School[] = [
     place: "Madrid, Spain",
     detail: "90 of ~105,000 applicants · Demo Day top 3 of 15",
     photo: {
-      src: "/gallery/ie-team.jpg",
+      src: "/gallery/school/ie-team.webp",
       alt: "Me with five others on the IE University stage in Madrid",
       position: "50% 40%",
     },

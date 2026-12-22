@@ -87,10 +87,6 @@ body {
   animation: curtain-out 1.75s linear both;
 }
 
-.intro-curtain__inner {
-  animation: curtain-text-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
-}
-
 /* Backup for an iOS Safari that paints no color under its toolbar: the page
    shows there, so a paper sheet in the page covers the bottom of the first
    screen. iOS only (-webkit-touch-callout), so the dissolve is unchanged
@@ -147,13 +143,6 @@ html[data-intro="done"] .intro-floor {
   100% {
     opacity: 0;
     visibility: hidden;
-  }
-}
-
-@keyframes curtain-text-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
   }
 }
 
@@ -236,6 +225,47 @@ html[data-intro="done"] .intro-floor {
   }
 }
 
+/* Handwriting (IntroCurtain, HandNumber): each mask stroke uncovers its part
+   of the ink in turn. --at and --for time a stroke within its word. The base
+   state is the finished ink, so no-JS and reduced motion show it whole. */
+.pen-stroke {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pen-stroke {
+    animation: pen-write var(--for) linear both;
+    animation-delay: calc(var(--intro-delay) + var(--pen-load, 0ms) + var(--at));
+  }
+
+  [data-pen="intro"] .pen-stroke {
+    animation-delay: var(--at);
+  }
+
+  [data-pen="wait"] .pen-stroke {
+    animation: none;
+    stroke-dashoffset: 1.1;
+  }
+
+  [data-pen="write"] .pen-stroke {
+    animation-delay: calc(var(--pen-view, 0ms) + var(--at));
+  }
+
+  .pen-dot {
+    animation: fade-in 0.12s linear var(--at) both;
+  }
+}
+
+@keyframes pen-write {
+  from {
+    stroke-dashoffset: 1.1;
+  }
+}
+
 /* Scroll reveals (components/ui/Reveal.tsx, SectionHeading.tsx) always
    server-render their hidden start state so hydration matches. Under reduced
    motion, show them at once instead of waiting for them to enter view. */
@@ -244,6 +274,52 @@ html[data-intro="done"] .intro-floor {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
+  }
+}
+
+/* The pencil portrait (components/home/PencilPortrait.tsx) draws on a canvas.
+   Its still image stands in under reduced motion, when the canvas cannot run
+   (data-portrait="still"), when the strokes are late (="late", faded in) and,
+   from the component's noscript, without JS. */
+.portrait {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.portrait-still {
+  display: none;
+  pointer-events: none;
+}
+
+.portrait:is([data-portrait="still"], [data-portrait="late"]) > .portrait-still {
+  display: block;
+}
+
+.portrait:is([data-portrait="still"], [data-portrait="late"]) > canvas {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portrait[data-portrait="late"] > .portrait-still {
+    animation: portrait-late 0.8s ease-out both;
+  }
+}
+
+@keyframes portrait-late {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-still {
+    display: block;
+  }
+
+  .portrait > canvas {
+    visibility: hidden;
   }
 }
 

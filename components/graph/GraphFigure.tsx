@@ -1,7 +1,7 @@
 'use client';
 
 import { cubicBezier, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 import { ease } from '@/lib/motion';
 import {
   EXCERPTS,
@@ -11,6 +11,7 @@ import {
   colX,
   edgeLabelGeometry,
   edgeLitStep,
+  edgePath,
   edgeWindow,
   edges,
   excerptKeyOf,
@@ -21,6 +22,7 @@ import {
   nodeLitAt,
   nodeRadius,
   nodes,
+  reversePath,
   rowBaseline,
   type ExcerptKey,
   type GraphEdge,
@@ -29,6 +31,7 @@ import {
   type Mention,
   type TraceStep,
 } from './data';
+import { outline, swipe } from './marker';
 
 // One figure for every state of the Graph of Work. `progress` is the scroll
 // progress (0..1) and `trace` the chapter 3 traversal position (0..TRACE.end). Pass
@@ -43,6 +46,8 @@ const DIM_WINDOW = [...TIMELINE.textDim];
 // Highlight tint. It stays at this alpha through the morph: full-strength
 // signal is kept for the chapter 3 path to the current work.
 const HIGHLIGHT_ALPHA = 0.28;
+// Extra ink where the marker lands and lifts.
+const POOL_ALPHA = 0.14;
 
 type MV = MotionValue<number>;
 
@@ -174,40 +179,46 @@ function ExcerptRows({ p, xk }: { p: MV; xk: ExcerptKey }) {
   );
 }
 
-// The highlight behind a mention. In chapter 2 the same rect shrinks and
-// travels to its node at the same tint, then crossfades into the node mark.
+// The highlight behind a mention: one swipe of a marker, drawn left to right. In
+// chapter 2 the same shape shrinks and travels to its node at the same tint,
+// losing the unevenness of the hand on the way, then crossfades into the node mark.
 function MentionMark({ m, p, layout, xk }: { m: Mention; p: MV; layout: LayoutKey; xk: ExcerptKey }) {
   const X = EXCERPTS[xk];
   const node = nodeById[m.node];
   const dest = node[layout];
   const r = nodeRadius(node.kind, LAYOUTS[layout]);
   const { row, col } = m.at[xk];
-  const bx = colX(xk, col) - X.mark.padX;
-  const by = rowBaseline(xk, row) - X.mark.top;
-  const bw = m.text.length * X.charW + 2 * X.mark.padX;
+  const s = useMemo(() => swipe(m.index + 1), [m.index]);
   const bh = X.mark.h;
+  const bx = colX(xk, col) - X.mark.padX - s.before * bh;
+  const by = rowBaseline(xk, row) - X.mark.top;
+  const bw = m.text.length * X.charW + 2 * X.mark.padX + (s.before + s.after) * bh;
   const d = r * 2;
   const [h0, h1] = m.highlight;
   const [m0, m1] = m.morph;
 
   const width = useTransform(p, [h0, h1, m0, m1], [0, bw, bw, d], { ease: [easeOut, linear, easeInOut] });
-  const x = useTransform(p, [m0, m1], [bx, dest.x - r], { ease: easeInOut });
-  const y = useTransform(p, [m0, m1], [by, dest.y - r], { ease: easeInOut });
-  const height = useTransform(p, [m0, m1], [bh, d], { ease: easeInOut });
-  const rx = useTransform(p, [m0, m1], [3, r], { ease: easeInOut });
+  const morph = useTransform(p, [m0, m1], [0, 1], { ease: easeInOut });
+  const box = ([w, e]: number[]) => ({
+    x: bx + (dest.x - r - bx) * e,
+    y: by + (dest.y - r - by) * e,
+    w,
+    h: bh + (d - bh) * e,
+    r: 3 + (r - 3) * e,
+  });
+  const body = useTransform([width, morph], (v: number[]) => outline(box(v), s, 1 - v[1], bh));
+  const pools = useTransform(
+    [width, morph],
+    (v: number[]) => outline(box(v), s, 1 - v[1], bh, 'start') + outline(box(v), s, 1 - v[1], bh, 'end')
+  );
+  const poolOpacity = useTransform(morph, [0, 0.5], [POOL_ALPHA, 0]);
   const opacity = useTransform(p, [m1 - TIMELINE.swap, m1 + TIMELINE.swap], [1, 0]);
 
   return (
-    <motion.rect
-      x={x}
-      y={y}
-      width={width}
-      height={height}
-      rx={rx}
-      className="fill-signal"
-      fillOpacity={HIGHLIGHT_ALPHA}
-      style={{ opacity }}
-    />
+    <motion.g className="fill-signal" style={{ opacity }}>
+      <motion.path d={body} fillOpacity={HIGHLIGHT_ALPHA} />
+      <motion.path d={pools} style={{ opacity: poolOpacity }} />
+    </motion.g>
   );
 }
 
@@ -300,46 +311,39 @@ function Node({ node, layout, p, dim, trace }: PartProps & { node: GraphNode }) 
 
 function Edge({ edge, index, layout, p, dim, trace }: PartProps & { edge: GraphEdge; index: number }) {
   const L = LAYOUTS[layout];
-  const a = nodeById[edge.from][layout];
-  const b = nodeById[edge.to][layout];
+  const d = useMemo(() => edgePath(edge, layout), [edge, layout]);
   const [e0, e1] = edgeWindow(index);
   const pathLength = useTransform(p, [e0, e1], [0, 1]);
   const shown = useTransform(p, [e0, e0 + 0.002], [0, 1]);
-  const opacity = useTransform([shown, dim], ([s, d]: number[]) => s * d);
+  const opacity = useTransform([shown, dim], ([s, k]: number[]) => s * k);
   const step = edgeLitStep[index];
 
   return (
     <>
-      <motion.line
-        x1={a.x}
-        y1={a.y}
-        x2={b.x}
-        y2={b.y}
-        className="stroke-stage-ink/[0.22]"
+      <motion.path
+        d={d}
+        className="fill-none stroke-stage-ink/[0.22]"
         strokeWidth={L.stroke}
+        strokeLinecap="round"
         style={{ pathLength, opacity }}
       />
-      {step ? <LitEdge step={step} layout={layout} trace={trace} /> : null}
+      {step ? <LitEdge d={step.from === edge.from ? d : reversePath(d)} step={step} layout={layout} trace={trace} /> : null}
     </>
   );
 }
 
-// The traversal: drawn in signal over the base line, in walk direction.
-function LitEdge({ step, layout, trace }: { step: TraceStep; layout: LayoutKey; trace: MV }) {
+// The traversal: drawn in signal over the base stroke, in walk direction.
+function LitEdge({ d, step, layout, trace }: { d: string; step: TraceStep; layout: LayoutKey; trace: MV }) {
   const L = LAYOUTS[layout];
-  const a = nodeById[step.from][layout];
-  const b = nodeById[step.to][layout];
   const [s0, s1] = step.window;
   const pathLength = useTransform(trace, [s0, s1], [0, 1], { ease: easeOut });
   const opacity = useTransform(trace, [s0, s0 + 0.01], [0, 1]);
   return (
-    <motion.line
-      x1={a.x}
-      y1={a.y}
-      x2={b.x}
-      y2={b.y}
-      className="stroke-signal"
+    <motion.path
+      d={d}
+      className="fill-none stroke-signal"
       strokeWidth={L.litStroke}
+      strokeLinecap="round"
       style={{ pathLength, opacity }}
     />
   );
