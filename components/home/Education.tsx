@@ -1,8 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { AnimatePresence, motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import SectionHeading from '@/components/ui/SectionHeading';
 import { educationStory, schools, type School } from '@/lib/profile';
 import { duration, ease } from '@/lib/motion';
@@ -30,6 +30,15 @@ const segments = (() => {
   return { out, total: n };
 })();
 
+// The paragraph as pieces that never break across lines: single words, and
+// school names with their punctuation. A phone photo opens between two of them.
+type Piece = { at: number; word: string; i: number } | { at: number; segment: (typeof segments.out)[number] };
+const pieces: Piece[] = segments.out
+  .flatMap<{ word: string; i: number } | { segment: (typeof segments.out)[number] }>((segment) =>
+    segment.school ? [{ segment }] : segment.words
+  )
+  .map((piece, at) => ({ ...piece, at }));
+
 // Each word fades from 45% to full ink as the paragraph crosses the screen.
 // Opacity only, so it stays on the compositor. 45% ink on paper still clears
 // 3:1 at this size if someone stops mid-way. The spans carry data-reveal, so
@@ -46,18 +55,20 @@ function Word({ progress, i, children }: { progress: MotionValue<number>; i: num
   );
 }
 
+const wide = () => window.matchMedia('(min-width: 768px)').matches;
 const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function SchoolCard({ school, onClose }: { school: School; onClose: () => void }) {
   return (
-    <>
+    <div className="relative">
       {school.photo ? (
         <div className="relative h-[15.5rem] overflow-hidden rounded-[16px] bg-panel md:h-[13.75rem]">
           <Image
             src={school.photo.src}
             alt={school.photo.alt}
             fill
-            sizes="(min-width: 768px) 316px, calc(100vw - 58px)"
+            unoptimized
+            loading="eager"
             className="object-cover"
             style={school.photo.position ? { objectPosition: school.photo.position } : undefined}
           />
@@ -67,7 +78,7 @@ function SchoolCard({ school, onClose }: { school: School; onClose: () => void }
         type="button"
         onClick={onClose}
         aria-label={`Close ${school.short} details`}
-        className="absolute right-5 top-5 grid size-11 place-items-center rounded-full bg-paper/90 text-ink backdrop-blur transition-colors duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-panel"
+        className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-paper/90 text-ink backdrop-blur transition-colors duration-300 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-panel"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
           <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
@@ -81,26 +92,105 @@ function SchoolCard({ school, onClose }: { school: School; onClose: () => void }
         <p className="mt-0.5 text-[15px] leading-[1.5] text-ink-2">{school.program}</p>
         <p className="mt-2.5 font-mono text-[12px] leading-[18px] text-ink-2 md:text-[13px]">{school.detail}</p>
       </div>
-    </>
+    </div>
+  );
+}
+
+// On phones the lines of the paragraph part and the photo opens between them,
+// right under the name that was tapped.
+function PhotoSlot({ school, onClose }: { school: School; onClose: () => void }) {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+
+  // If the photo would end below the screen, bring it up, but never so far
+  // that the tapped line goes under the nav.
+  useEffect(() => {
+    const slot = ref.current;
+    if (!slot) return;
+    const top = slot.getBoundingClientRect().top;
+    const height = slot.firstElementChild!.getBoundingClientRect().height;
+    const by = Math.min(top + height + 16 - window.innerHeight, top - 128);
+    if (by > 0) window.scrollBy({ top: by, behavior: reduce ? 'auto' : 'smooth' });
+  }, [reduce]);
+
+  return (
+    <motion.div
+      ref={ref}
+      id={`education-photo-${school.id}`}
+      role="region"
+      aria-label={school.name}
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: reduce ? 0 : duration.reveal, ease: ease.out }}
+      className="overflow-hidden tracking-normal md:hidden"
+    >
+      <div className="pb-5 pt-3">
+        <SchoolCard school={school} onClose={onClose} />
+      </div>
+    </motion.div>
   );
 }
 
 // One first-person paragraph instead of a list. School names are buttons that
 // open a card with that school's details: on click anywhere, and on hover with
-// a mouse. From md up the card floats under the name; on phones it opens
-// under the paragraph. The index row under it keeps the facts skimmable.
+// a mouse. From md up the card floats under the name. On phones it opens inside
+// the paragraph (PhotoSlot), and several can be open, so opening one never
+// moves the line under the finger. The index row under it keeps the facts skimmable.
 export default function Education() {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLParagraphElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const buttons = useRef(new Map<SchoolId, HTMLButtonElement>());
   const closeTimer = useRef<number>();
   const [open, setOpen] = useState<{ id: SchoolId; pinned: boolean } | null>(null);
   const openRef = useRef(open);
   const [anchor, setAnchor] = useState({ left: 0, top: 0 });
 
+  // Phones: which photos are open, and the piece each one follows.
+  const pieceEls = useRef<(HTMLElement | null)[]>([]);
+  const [slots, setSlots] = useState<Partial<Record<SchoolId, { after: number; open: boolean }>>>({});
+  const near = useInView(wrapRef, { once: true, margin: '600px 0px' });
+
   useEffect(() => {
     openRef.current = open;
   }, [open]);
+
+  // The photos are ready before anyone taps a name.
+  useEffect(() => {
+    if (!near) return;
+    for (const { photo } of schools) if (photo) new window.Image().src = photo.src;
+  }, [near]);
+
+  // The last piece on the line where a school's name ends.
+  const lineEnd = useCallback((id: SchoolId) => {
+    const at = pieces.findIndex((piece) => 'segment' in piece && piece.segment.school === id);
+    const line = pieceEls.current[at]!.getBoundingClientRect().bottom;
+    let last = at;
+    while (last + 1 < pieces.length) {
+      const next = pieceEls.current[last + 1]!.getBoundingClientRect();
+      if (next.top + next.height / 2 > line) break;
+      last++;
+    }
+    return last;
+  }, []);
+
+  const toggleSlot = (id: SchoolId) =>
+    setSlots((now) => ({
+      ...now,
+      [id]: now[id]?.open ? { ...now[id], open: false } : { after: lineEnd(id), open: true },
+    }));
+
+  // The lines break elsewhere at another width, so close the photos.
+  useLayoutEffect(() => {
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      setSlots({});
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const { scrollYProgress } = useScroll({ target: textRef, offset: ['start 0.85', 'end 0.55'] });
 
@@ -167,49 +257,87 @@ export default function Education() {
         <SectionHeading id="education-title" lead="Education." />
 
         <div ref={wrapRef} className="relative mt-8 md:mt-12">
-          <p
+          {/* A div, since the photos open inside it on phones. */}
+          <div
             ref={textRef}
-            className="max-w-[1100px] text-pretty text-[26px] font-medium leading-[1.25] tracking-[-0.02em] text-ink md:text-[clamp(2rem,3vw,2.5rem)] md:leading-[1.22] md:tracking-[-0.025em]"
+            className="max-w-[1100px] text-[26px] font-medium leading-[1.25] tracking-[-0.02em] text-ink md:text-pretty md:text-[clamp(2rem,3vw,2.5rem)] md:leading-[1.22] md:tracking-[-0.025em]"
           >
-            {segments.out.map((segment, s) => {
-              const words = segment.words.map(({ word, i }) => (
-                <Word key={i} progress={scrollYProgress} i={i}>
-                  {word}
-                </Word>
-              ));
-              if (!segment.school) return <span key={s}>{words}</span>;
-              const id = segment.school;
-              const expanded = open?.id === id;
-              const button = (
-                <button
-                  key={s}
-                  type="button"
-                  ref={(el) => {
-                    if (el) buttons.current.set(id, el);
-                  }}
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? 'education-card' : undefined}
-                  onClick={() => (expanded && open?.pinned ? close() : show(id, true))}
-                  onMouseEnter={() => finePointer() && show(id, false)}
-                  onMouseLeave={() => finePointer() && closeSoon()}
-                  className={`inline cursor-pointer text-left underline decoration-[1.5px] underline-offset-[6px] transition-[text-decoration-color] duration-300 md:decoration-2 md:underline-offset-8 ${
-                    expanded ? 'decoration-ink' : 'decoration-ink/25 [@media(hover:hover)_and_(pointer:fine)]:hover:decoration-ink'
-                  }`}
-                >
-                  {words}
-                </button>
-              );
-              if (!segment.after) return button;
+            {pieces.map((piece) => {
+              const setEl = (el: HTMLElement | null) => {
+                pieceEls.current[piece.at] = el;
+              };
+              const photos = schools.map((school) => {
+                const slot = slots[school.id];
+                if (slot?.after !== piece.at) return null;
+                return (
+                  <AnimatePresence key={school.id}>
+                    {slot.open ? (
+                      <PhotoSlot
+                        school={school}
+                        onClose={() => {
+                          buttons.current.get(school.id)?.focus({ preventScroll: true });
+                          toggleSlot(school.id);
+                        }}
+                      />
+                    ) : null}
+                  </AnimatePresence>
+                );
+              });
+              if ('word' in piece) {
+                return (
+                  <Fragment key={piece.at}>
+                    <span ref={setEl}>
+                      <Word progress={scrollYProgress} i={piece.i}>
+                        {piece.word}
+                      </Word>
+                    </span>
+                    {photos}
+                  </Fragment>
+                );
+              }
+              const { segment } = piece;
+              const id = segment.school!;
+              const floating = open?.id === id;
+              const inline = Boolean(slots[id]?.open);
+              const expanded = floating || inline;
               return (
-                <span key={s} className="whitespace-nowrap">
-                  {button}
-                  <Word progress={scrollYProgress} i={segment.after.i}>
-                    {segment.after.word}
-                  </Word>
-                </span>
+                <Fragment key={piece.at}>
+                  <span ref={setEl} className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      ref={(el) => {
+                        if (el) buttons.current.set(id, el);
+                      }}
+                      aria-expanded={expanded}
+                      aria-controls={floating ? 'education-card' : inline ? `education-photo-${id}` : undefined}
+                      onClick={() => {
+                        if (!wide()) toggleSlot(id);
+                        else if (floating && open?.pinned) close();
+                        else show(id, true);
+                      }}
+                      onMouseEnter={() => finePointer() && wide() && show(id, false)}
+                      onMouseLeave={() => finePointer() && wide() && closeSoon()}
+                      className={`inline cursor-pointer whitespace-normal text-left underline decoration-[1.5px] underline-offset-[6px] transition-[text-decoration-color] duration-300 md:decoration-2 md:underline-offset-8 ${
+                        expanded ? 'decoration-ink' : 'decoration-ink/45 md:decoration-ink/25 [@media(hover:hover)_and_(pointer:fine)]:hover:decoration-ink'
+                      }`}
+                    >
+                      {segment.words.map(({ word, i }) => (
+                        <Word key={i} progress={scrollYProgress} i={i}>
+                          {word}
+                        </Word>
+                      ))}
+                    </button>
+                    {segment.after ? (
+                      <Word progress={scrollYProgress} i={segment.after.i}>
+                        {segment.after.word}
+                      </Word>
+                    ) : null}
+                  </span>
+                  {photos}
+                </Fragment>
               );
             })}
-          </p>
+          </div>
 
           <AnimatePresence>
             {current ? (
@@ -225,7 +353,7 @@ export default function Education() {
                 exit={{ opacity: 0, y: 4 }}
                 transition={{ duration: duration.ui, ease: ease.out }}
                 style={{ ['--x' as string]: `${anchor.left}px`, ['--y' as string]: `${anchor.top}px` }}
-                className="relative z-10 mt-7 rounded-surface border border-line bg-white p-3 shadow-[0_28px_56px_-28px_rgb(14_15_17/0.35)] md:absolute md:left-[var(--x)] md:top-[var(--y)] md:mt-0 md:w-[340px]"
+                className="absolute left-[var(--x)] top-[var(--y)] z-10 hidden w-[340px] rounded-surface border border-line bg-white p-3 shadow-[0_28px_56px_-28px_rgb(14_15_17/0.35)] md:block"
               >
                 <SchoolCard school={current} onClose={() => close(true)} />
               </motion.div>
