@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { person } from '@/lib/profile';
+import Signature from '@/components/pencil/Signature';
 
 const items = [
   { name: 'Work', href: '/#work' },
@@ -86,8 +86,10 @@ export default function Nav() {
             : 'border-ink/[0.06] bg-paper/75 text-ink shadow-[0_8px_30px_-18px_rgb(14_15_17/0.25)]'
         }`}
       >
-        <Link href="/" className="tap text-[15px] font-medium tracking-[-0.02em]">
-          {person.shortName}
+        {/* The handwriting is wider than the 117px of type it replaces; the
+            negative margin gives that back, so the links keep their place. */}
+        <Link href="/" className="tap relative -mr-[31.3px] w-[148px]">
+          <Signature className="block h-auto w-full -translate-y-0.5" />
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
