@@ -2,6 +2,8 @@
 // scroll-driven figures and the static figures are built from one source.
 // Excerpt rows are verbatim from public/llms.txt (markdown ** removed).
 
+import { handLine } from '@/lib/pencil';
+
 // ------------------------------------------------------------------
 // Excerpt (chapter 1)
 // ------------------------------------------------------------------
@@ -676,15 +678,48 @@ export function labelGeometry(node: GraphNode, key: LayoutKey): LabelGeometry {
   };
 }
 
+// Every relation is one hand-drawn stroke: a single cubic chain, slightly bowed,
+// that starts and ends exactly on its two nodes. `bow` is in layout units.
+const BOW: Record<LayoutKey, number> = { wide: 8, tall: 9, phone: 5 };
+const WOBBLE: Record<LayoutKey, number> = { wide: 1.4, tall: 1.6, phone: 0.8 };
+
+type Pt = [number, number];
+const pointsOf = (d: string): Pt[] => {
+  const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  return Array.from({ length: n.length / 2 }, (_, i) => [n[2 * i], n[2 * i + 1]]);
+};
+
+export function edgePath(edge: GraphEdge, key: LayoutKey): string {
+  const a = nodeById[edge.from][key];
+  const b = nodeById[edge.to][key];
+  return handLine(a.x, a.y, b.x, b.y, edges.indexOf(edge) + 1, BOW[key], WOBBLE[key]);
+}
+
+// The same stroke drawn from its other end.
+export function reversePath(d: string): string {
+  const [start, ...rest] = pointsOf(d).reverse();
+  return `M${start.join(' ')}C${rest.map((q) => q.join(' ')).join(' ')}`;
+}
+
+// The point a fraction t along the stroke.
+function pointAt(d: string, t: number): Pt {
+  const q = pointsOf(d);
+  const segments = (q.length - 1) / 3;
+  const i = Math.min(segments - 1, Math.floor(t * segments));
+  const v = t * segments - i;
+  const at = (k: 0 | 1) =>
+    (1 - v) ** 3 * q[3 * i][k] +
+    3 * (1 - v) ** 2 * v * q[3 * i + 1][k] +
+    3 * (1 - v) * v ** 2 * q[3 * i + 2][k] +
+    v ** 3 * q[3 * i + 3][k];
+  return [at(0), at(1)];
+}
+
 export type EdgeLabelGeometry = { x: number; y: number; fontSize: number; box: Box };
 
 export function edgeLabelGeometry(edge: GraphEdge, key: LayoutKey): EdgeLabelGeometry {
   const L = LAYOUTS[key];
-  const a = nodeById[edge.from][key];
-  const b = nodeById[edge.to][key];
-  const t = edge.t?.[key] ?? 0.5;
-  const px = a.x + (b.x - a.x) * t;
-  const py = a.y + (b.y - a.y) * t;
+  const [px, py] = pointAt(edgePath(edge, key), edge.t?.[key] ?? 0.5).map((n) => Math.round(n * 100) / 100);
   const fontSize = L.edgeLabel;
   const w = edge.predicate.length * fontSize * MONO_ADVANCE;
   const h = fontSize + 4;
