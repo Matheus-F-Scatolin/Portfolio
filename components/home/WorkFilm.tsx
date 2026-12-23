@@ -54,6 +54,7 @@ const GLIDE_MS = 50; // time constant of the playhead easing toward the scroll p
 const SNAP = 90; // frames; a longer jump (a link, a resize) cuts instead of gliding
 const SVG = 'http://www.w3.org/2000/svg';
 const V = `?v=${filmVersion}`; // the film is cached for a year; a new render changes this
+const LABELS = `${V}&l=2`; // and l changes when only film.json does
 const POSTER = `url(/film/${filmChapters[0].slug}/960/0001.webp${V})`;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -102,6 +103,7 @@ export default function WorkFilm() {
     let last = 0;
     let raf = 0;
     let started = false;
+    let near = false; // the film is on screen or within a screen and a half of it
     let alive = true;
 
     // Layout is read here, on resize, and never while scrolling.
@@ -187,15 +189,18 @@ export default function WorkFilm() {
     // Decode the planned frames, a few at a time, and once over budget let go
     // of the bitmaps furthest from the playhead that the plan no longer needs.
     function keep() {
-      const want = plan();
+      // Far from the film only the current frame stays decoded: the rest is
+      // tens of megabytes of bitmaps that nobody can see.
+      const limit = near ? budget : 1;
+      const want = plan().slice(0, limit);
       const wanted = new Set(want);
-      if (bitmaps.size > budget) {
+      if (bitmaps.size > limit) {
         const c = head;
         const spare = Array.from(bitmaps.keys())
           .filter((g) => !wanted.has(g) && g !== shown)
           .sort((a, b) => Math.abs(b - c) - Math.abs(a - c));
         for (const g of spare) {
-          if (bitmaps.size <= budget) break;
+          if (bitmaps.size <= limit) break;
           bitmaps.get(g)!.close();
           bitmaps.delete(g);
         }
@@ -417,7 +422,10 @@ export default function WorkFilm() {
       [behind, ahead] = WINDOW[width];
       budget = BUDGET[width];
       const loaded = await Promise.all(
-        filmChapters.map((ch) => fetch(`/film/${ch.slug}/film.json${V}`).then((r) => r.json() as Promise<FilmData>)),
+        filmChapters.map((ch) => fetch(`/film/${ch.slug}/film.json${LABELS}`).then((r) => {
+            if (!r.ok) throw new Error(`${r.status}`);
+            return r.json() as Promise<FilmData>;
+          })),
       );
       if (!alive) return;
       data = loaded;
@@ -466,8 +474,10 @@ export default function WorkFilm() {
             if (!r.ok) throw new Error(`${r.status}`);
             blobs[g] = await r.blob();
           } catch {
-            // back of the queue, so one bad frame never stalls the rest
+            // back of the queue, so one bad frame never stalls the rest,
+            // after a pause, so a short network drop does not use up its tries
             if (++tries[g] < TRIES) {
+              await new Promise((r) => setTimeout(r, 1500 * tries[g]));
               taken[g] = 0;
               order.push(g);
             }
@@ -485,12 +495,30 @@ export default function WorkFilm() {
     // Warm the film as soon as the page has settled, so it is loaded by the
     // time the reader scrolls to it. A reader who gets there first (a deep
     // link, a fast scroll) starts it on the way; data saver waits for that.
+    let fails = 0;
+    let retry = 0;
     const begin = () => {
-      if (!started) start();
+      if (started) return;
+      start().catch(() => {
+        // The labels did not load: try again a few times, further and further apart.
+        if (!alive || ++fails > 5) return;
+        retry = window.setTimeout(() => {
+          started = false;
+          begin();
+        }, 1000 * 2 ** fails);
+      });
     };
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && begin(), {
-      rootMargin: '150% 0px 150% 0px',
-    });
+    const io = new IntersectionObserver(
+      (entries) => {
+        near = entries[entries.length - 1].isIntersecting;
+        if (near) begin();
+        if (data) {
+          keep();
+          request();
+        }
+      },
+      { rootMargin: '150% 0px 150% 0px' },
+    );
     io.observe(track);
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     let idle = 0;
@@ -517,6 +545,7 @@ export default function WorkFilm() {
       window.removeEventListener('load', warm);
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
+      window.clearTimeout(retry);
       io.disconnect();
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
