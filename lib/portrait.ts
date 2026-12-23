@@ -159,7 +159,6 @@ export function createPortrait(canvas: HTMLCanvasElement, strokes: Uint8Array): 
       gl.deleteShader(shader);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
     const at: Record<string, WebGLUniformLocation | null> = {};
     return { p, u: (name: string) => (at[name] ??= gl.getUniformLocation(p, name)) };
   };
@@ -167,6 +166,8 @@ export function createPortrait(canvas: HTMLCanvasElement, strokes: Uint8Array): 
   const again = program(STROKE_VS, STROKE_FS, '#define REDRAW');
   const sheet = program(SHEET_VS, SHEET_FS);
   if (!pencil || !again || !sheet) return null;
+  // Asked only once all three are on their way, so the browser can build them side by side.
+  if ([pencil, again, sheet].some((s) => !gl.getProgramParameter(s.p, gl.LINK_STATUS))) return null;
 
   const INK = 0;
   const REDRAWN = 1;
@@ -201,8 +202,11 @@ export function createPortrait(canvas: HTMLCanvasElement, strokes: Uint8Array): 
   // r: start in the first drawing, ms. g: its place, 0 to 1, among the strokes
   // around it, so a rubbed spot is redrawn in the order it was first drawn.
   const start = new Float32Array(count + 1);
-  for (let i = 0, u = 0; i <= count; i++) {
-    while (u < 1 && rate(u) < i / count) u += 1 / 1024;
+  for (let i = 0, u = 0, r = rate(0); i <= count; i++) {
+    while (u < 1 && r < i / count) {
+      u += 1 / 1024;
+      r = rate(u);
+    }
     start[i] = u * DRAW;
   }
   const rows = Math.ceil((count + 1) / N);
