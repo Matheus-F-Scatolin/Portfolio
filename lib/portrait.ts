@@ -1,7 +1,8 @@
 // WebGL2 renderer for the pencil portrait. Every stroke adds graphite to a
 // density sheet, and the paper's tooth decides how much of it shows.
 //
-// public/portrait-pencil.bin holds the strokes in drawing order, 8 bytes each:
+// public/portrait-strokes.<hash>.bin holds the strokes in drawing order, 8 bytes
+// each, stored as 8 planes (every first byte, then every second byte, ...):
 // centre x, y (u16, 1/50 unit), angle (u8, turn/256), length (u8, sqrt scale),
 // bow (i8), width index << 4 | weight index.
 
