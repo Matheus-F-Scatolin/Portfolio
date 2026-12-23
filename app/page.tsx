@@ -1,3 +1,5 @@
+import IntroCurtain from '@/components/IntroCurtain';
+import IntroSeen from '@/components/IntroSeen';
 import Hero from '@/components/home/Hero';
 import Proof from '@/components/home/Proof';
 import GraphOfWork from '@/components/graph/GraphOfWork';
@@ -10,6 +12,8 @@ import SiteFooter from '@/components/home/SiteFooter';
 export default function Home() {
   return (
     <>
+      <IntroCurtain />
+      <IntroSeen />
       <main>
         <Hero />
         <Proof />

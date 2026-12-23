@@ -67,3 +67,37 @@ export function handLoop(cx: number, cy: number, rx: number, ry: number, seed = 
   }
   return smooth(points);
 }
+
+const SIZE: Record<string, number> = { M: 2, L: 2, Q: 4, C: 6 };
+
+/**
+ * The same path in relative commands: shorter, and exact for the whole-number
+ * M, L, Q, C and Z paths of the handwriting. Call it on the server.
+ */
+export function relative(d: string) {
+  let out = '';
+  let [x, y, x0, y0] = [0, 0, 0, 0];
+  let last = '';
+  for (const part of d.match(/[A-Z][^A-Z]*/g) ?? []) {
+    const command = part[0];
+    if (command === 'Z') {
+      out += 'z';
+      last = 'z';
+      [x, y] = [x0, y0];
+      continue;
+    }
+    const n = (part.match(/-?\d+/g) ?? []).map(Number);
+    for (let i = 0; i < n.length; i += SIZE[command]) {
+      const to = n.slice(i, i + SIZE[command]);
+      const by = to.map((v, k) => v - (k % 2 ? y : x));
+      const name = command.toLowerCase();
+      // A repeated letter can go, except m: further pairs would read as l.
+      out += name !== last || name === 'm' ? name : by[0] < 0 ? '' : ' ';
+      out += by.map((v, k) => (k && v >= 0 ? ` ${v}` : v)).join('');
+      last = name;
+      [x, y] = to.slice(-2);
+      if (command === 'M') [x0, y0] = [x, y];
+    }
+  }
+  return out;
+}

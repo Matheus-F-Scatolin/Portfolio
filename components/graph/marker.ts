@@ -47,6 +47,7 @@ const EDGE = 12; // segments per long edge
  * end. `unit` is the marker height, fixed while the box itself shrinks.
  */
 export function outline(b: Box, s: Swipe, hand: number, unit: number, part?: 'start' | 'end') {
+  if (b.w <= 0) return ''; // nothing laid down yet
   const r = Math.min(b.r, b.w / 2, b.h / 2);
   const right = b.x + b.w;
   const lo = part === 'end' ? Math.max(b.x, right - s.poolEnd * unit) : b.x;
