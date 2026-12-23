@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Nav from "@/components/Nav";
-import IntroCurtain from "@/components/IntroCurtain";
 import MotionProvider from "@/components/MotionProvider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -59,7 +58,8 @@ export const metadata: Metadata = {
   },
 };
 
-// Runs before first paint: the intro curtain plays only on the homepage, so
+// Runs before first paint: the intro curtain (rendered by app/page.tsx) plays
+// only on the homepage, so
 // deep links (case pages, or a section like /#work) skip it, as do repeat
 // visits in the same session and reduced-motion users, so it never flashes.
 // On a first visit, mark the intro done once the hero choreography has
@@ -85,7 +85,6 @@ export default function RootLayout({
         <noscript dangerouslySetInnerHTML={{ __html: noscriptStyle }} />
       </head>
       <body className="font-sans">
-        <IntroCurtain />
         <MotionProvider>
           <Nav />
           {children}

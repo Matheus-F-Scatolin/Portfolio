@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import HandNumber from '@/components/pencil/HandNumber';
 import { em, handNumbers } from '@/lib/handNumbers';
+import { relative } from '@/lib/pencil';
 import { proof } from '@/lib/profile';
 
 // On md+ the top of this row sits in the first screen, just under the hero,
@@ -15,6 +16,12 @@ const loops = [
   { seed: 4, delay: 0.1, left: -0.2, top: -0.12, height: 244, tilt: 0 },
   { seed: 51, delay: 0.7, left: -0.23, top: -0.135, height: 250, tilt: -7 },
 ];
+
+// The same ink in relative commands, which more than halves its size on the wire.
+const inkOf = (value: string) => {
+  const ink = handNumbers[value];
+  return { ...ink, ink: relative(ink.ink), strokes: ink.strokes.map((s) => ({ ...s, d: relative(s.d) })) };
+};
 
 // Four ranks, each with the size of its field. From xl up the field sits
 // beside the value, top-aligned at 24px (the smallest size where `tone` is
@@ -39,7 +46,7 @@ export default function Proof() {
               <p className="text-[clamp(2.25rem,3.4vw,2.75rem)] font-medium leading-none tracking-[-0.04em] text-ink">
                 <HandNumber
                   value={item.value}
-                  ink={handNumbers[item.value]}
+                  ink={inkOf(item.value)}
                   em={em}
                   loadDelay={820 + i * 160}
                   viewDelay={(i % 2) * 160}

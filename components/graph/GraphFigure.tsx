@@ -86,6 +86,13 @@ export default function GraphFigure({
   const mentionFade = useTransform(p, DIM_WINDOW, [1, 0]);
   const xk = excerptKeyOf(layout);
 
+  // A static figure never moves, so the parts that are invisible at its
+  // progress are left out. Pinned figures (motion values) keep every part.
+  const still = typeof progress === 'number' ? progress : null;
+  const traced = typeof trace !== 'number' || trace > 0;
+  const before = (at: number) => still !== null && still <= at;
+  const after = (at: number) => still !== null && still >= at;
+
   return (
     <svg
       viewBox={`0 0 ${L.w} ${L.h}`}
@@ -97,16 +104,27 @@ export default function GraphFigure({
       <title id={`${id}-title`}>{title}</title>
       <desc id={`${id}-desc`}>{desc}</desc>
 
-      {xk ? <ExcerptRows p={p} xk={xk} /> : null}
+      {xk && !after(TIMELINE.textClear[1]) ? <ExcerptRows p={p} xk={xk} /> : null}
 
       <g>
-        {edges.map((edge, i) => (
-          <Edge key={`${edge.from}-${edge.to}`} edge={edge} index={i} layout={layout} p={p} dim={dim} trace={tr} />
-        ))}
+        {edges.map((edge, i) =>
+          before(edgeWindow(i)[0]) ? null : (
+            <Edge
+              key={`${edge.from}-${edge.to}`}
+              edge={edge}
+              index={i}
+              layout={layout}
+              p={p}
+              dim={dim}
+              trace={tr}
+              traced={traced}
+            />
+          )
+        )}
       </g>
       <g>
         {edges.map((edge, i) =>
-          edgeLabels === 'all' || edge.primary ? (
+          (edgeLabels === 'all' || edge.primary) && !before(edgeWindow(i)[1] - 0.004) ? (
             <EdgeLabel
               key={`${edge.from}-${edge.to}`}
               edge={edge}
@@ -120,23 +138,27 @@ export default function GraphFigure({
         )}
       </g>
       <g>
-        {nodes.map((node) => (
-          <Node key={node.id} node={node} layout={layout} p={p} dim={dim} trace={tr} />
-        ))}
+        {nodes.map((node) =>
+          before(nodeAppearAt[node.id] - TIMELINE.swap) ? null : (
+            <Node key={node.id} node={node} layout={layout} p={p} dim={dim} trace={tr} traced={traced} />
+          )
+        )}
       </g>
-      <SelfRing layout={layout} trace={tr} />
+      {traced ? <SelfRing layout={layout} trace={tr} /> : null}
 
       {xk ? (
         <>
           <g>
-            {mentions.map((m) => (
-              <MentionMark key={m.index} m={m} p={p} layout={layout} xk={xk} />
-            ))}
+            {mentions.map((m) =>
+              after(m.morph[1] + TIMELINE.swap) ? null : (
+                <MentionMark key={m.index} m={m} p={p} layout={layout} xk={xk} />
+              )
+            )}
           </g>
           <g className="font-mono" fontSize={EXCERPTS[xk].fontSize}>
-            {mentions.map((m) => (
-              <MentionText key={m.index} m={m} p={p} fade={mentionFade} xk={xk} />
-            ))}
+            {mentions.map((m) =>
+              after(DIM_WINDOW[1]) ? null : <MentionText key={m.index} m={m} p={p} fade={mentionFade} xk={xk} />
+            )}
           </g>
         </>
       ) : null}
@@ -246,8 +268,10 @@ function MentionText({ m, p, fade, xk }: { m: Mention; p: MV; fade: MV; xk: Exce
 // ------------------------------------------------------------------
 
 type PartProps = { layout: LayoutKey; p: MV; dim: MV; trace: MV };
+/** False in a static figure whose walk has not begun: its lit parts are left out. */
+type Traced = { traced: boolean };
 
-function Node({ node, layout, p, dim, trace }: PartProps & { node: GraphNode }) {
+function Node({ node, layout, p, dim, trace, traced }: PartProps & Traced & { node: GraphNode }) {
   const L = LAYOUTS[layout];
   const { x, y } = node[layout];
   const r = nodeRadius(node.kind, L);
@@ -293,7 +317,7 @@ function Node({ node, layout, p, dim, trace }: PartProps & { node: GraphNode }) 
       >
         {lines}
       </motion.text>
-      {litAt !== undefined && !self ? (
+      {traced && litAt !== undefined && !self ? (
         <motion.text
           x={label.x}
           y={label.y}
@@ -309,7 +333,7 @@ function Node({ node, layout, p, dim, trace }: PartProps & { node: GraphNode }) 
   );
 }
 
-function Edge({ edge, index, layout, p, dim, trace }: PartProps & { edge: GraphEdge; index: number }) {
+function Edge({ edge, index, layout, p, dim, trace, traced }: PartProps & Traced & { edge: GraphEdge; index: number }) {
   const L = LAYOUTS[layout];
   const d = useMemo(() => edgePath(edge, layout), [edge, layout]);
   const [e0, e1] = edgeWindow(index);
@@ -327,7 +351,7 @@ function Edge({ edge, index, layout, p, dim, trace }: PartProps & { edge: GraphE
         strokeLinecap="round"
         style={{ pathLength, opacity }}
       />
-      {step ? <LitEdge d={step.from === edge.from ? d : reversePath(d)} step={step} layout={layout} trace={trace} /> : null}
+      {traced && step ? <LitEdge d={step.from === edge.from ? d : reversePath(d)} step={step} layout={layout} trace={trace} /> : null}
     </>
   );
 }
