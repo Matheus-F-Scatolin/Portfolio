@@ -9,7 +9,7 @@ import {
   useTransform,
   type MotionValue,
 } from 'framer-motion';
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ease } from '@/lib/motion';
 import Excerpt from './Excerpt';
 import GraphFigure from './GraphFigure';
@@ -60,6 +60,26 @@ function useMode() {
   return useSyncExternalStore<Mode | null>(subscribe, getMode, () => null);
 }
 
+// Each version is its own Suspense boundary, so React hydrates them one at a
+// time in small steps instead of blocking the page on all three.
+const VERSIONS = {
+  wide: (
+    <Suspense fallback={null}>
+      <PinnedGraph variant="wide" />
+    </Suspense>
+  ),
+  phone: (
+    <Suspense fallback={null}>
+      <PinnedGraph variant="phone" />
+    </Suspense>
+  ),
+  static: (
+    <Suspense fallback={null}>
+      <StaticGraph />
+    </Suspense>
+  ),
+};
+
 const eyebrow = 'font-mono text-[12px] uppercase tracking-[0.08em] text-stage-muted';
 const titleClass =
   'text-balance text-[clamp(1.75rem,2.6vw,2.5rem)] font-medium leading-[1.1] tracking-[-0.03em] text-stage-ink';
@@ -80,19 +100,19 @@ export default function GraphOfWork() {
 
       {mode === null || mode === 'wide' ? (
         <div data-graph="pinned" className={showWhenWide}>
-          <PinnedGraph variant="wide" />
+          {VERSIONS.wide}
         </div>
       ) : null}
 
       {mode === null || mode === 'phone' ? (
         <div data-graph="pinned" className={showWhenPhone}>
-          <PinnedGraph variant="phone" />
+          {VERSIONS.phone}
         </div>
       ) : null}
 
       {mode === null || mode === 'static' ? (
         <div data-graph="static" className={hideWhenPinned}>
-          <StaticGraph />
+          {VERSIONS.static}
         </div>
       ) : null}
 
