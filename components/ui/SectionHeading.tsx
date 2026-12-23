@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { duration, ease, inView } from '@/lib/motion';
 
 // Once settled, the clip is dropped entirely so the heading is never cut off

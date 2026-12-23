@@ -1,6 +1,6 @@
 'use client';
 
-import { cubicBezier, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
+import { cubicBezier, m as motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
 import { useEffect, useId, useMemo } from 'react';
 import { ease } from '@/lib/motion';
 import {
