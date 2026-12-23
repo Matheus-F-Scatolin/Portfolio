@@ -4,7 +4,9 @@ import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { DRAW_TIME, createPortrait, type Portrait } from '@/lib/portrait';
 
-const STROKES = '/portrait-pencil.bin';
+// Named by content (first 8 hex digits of its sha256) and cached for a year:
+// new strokes need a new name.
+const STROKES = '/portrait-strokes.b52ff4f3.bin';
 const STILL = '/portrait-pencil.webp';
 const ALT = 'Portrait of me';
 
@@ -27,7 +29,14 @@ const loadStrokes = () =>
       if (!r.ok) throw new Error(`${STROKES}: ${r.status}`);
       return r.arrayBuffer();
     })
-    .then((b) => new Uint8Array(b))
+    .then((b) => {
+      // The file holds one byte plane after another, which compresses better.
+      const planes = new Uint8Array(b);
+      const count = planes.length / 8;
+      const rows = new Uint8Array(planes.length);
+      for (let k = 0; k < 8; k++) for (let i = 0; i < count; i++) rows[i * 8 + k] = planes[k * count + i];
+      return rows;
+    })
     .catch((e) => {
       strokes = null;
       throw e;

@@ -2,7 +2,7 @@
 
 import {
   AnimatePresence,
-  motion,
+  m as motion,
   useMotionValueEvent,
   useScroll,
   useSpring,

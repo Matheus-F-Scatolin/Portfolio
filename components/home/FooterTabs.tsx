@@ -1,7 +1,7 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CopyButton } from '@/components/home/CopyBibtexButton';
 import { links } from '@/lib/profile';
 import { ease } from '@/lib/motion';
@@ -36,6 +36,8 @@ export default function FooterTabs({ previewLines }: { previewLines: string[] })
   const reduce = useReducedMotion();
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pill = useRef<HTMLSpanElement>(null);
+  const pillFrom = useRef<DOMRect | null>(null);
   const profile = useRef<string | null>(null);
 
   // Load the profile once the agent tab opens, so "Copy full profile" can
@@ -49,6 +51,27 @@ export default function FooterTabs({ previewLines }: { previewLines: string[] })
       .catch(() => {});
   }, [active]);
 
+  const choose = (key: TabKey) => {
+    pillFrom.current = pill.current?.getBoundingClientRect() ?? null;
+    setActive(key);
+  };
+
+  // The dark pill slides from where it was to the tab just chosen.
+  useLayoutEffect(() => {
+    const from = pillFrom.current;
+    pillFrom.current = null;
+    if (!from || !pill.current || reduce) return;
+    const to = pill.current.getBoundingClientRect();
+    if (from.left === to.left) return;
+    pill.current.animate(
+      [
+        { left: `${from.left - to.left}px`, right: 'auto', width: `${from.width}px` },
+        { left: '0px', right: 'auto', width: `${to.width}px` },
+      ],
+      { duration: 350, easing: `cubic-bezier(${ease.out})` },
+    );
+  }, [active, reduce]);
+
   const getProfile = () => profile.current ?? fetchProfile();
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -59,7 +82,7 @@ export default function FooterTabs({ previewLines }: { previewLines: string[] })
     else if (event.key === 'End') next = tabs.length - 1;
     else return;
     event.preventDefault();
-    setActive(tabs[next].key);
+    choose(tabs[next].key);
     tabRefs.current[next]?.focus();
   };
 
@@ -83,7 +106,7 @@ export default function FooterTabs({ previewLines }: { previewLines: string[] })
               aria-selected={selected}
               aria-controls={selected ? panelId(tab.key) : undefined}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setActive(tab.key)}
+              onClick={() => choose(tab.key)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={`tap relative rounded-full px-4 py-2 text-[14px] font-medium transition-colors duration-300 ${
                 selected
@@ -92,13 +115,7 @@ export default function FooterTabs({ previewLines }: { previewLines: string[] })
               }`}
             >
               {selected ? (
-                <motion.span
-                  layoutId="footer-tab-indicator"
-                  aria-hidden
-                  className="absolute inset-0 rounded-full bg-stage-ink"
-                  style={{ borderRadius: 9999 }}
-                  transition={{ duration: reduce ? 0 : 0.35, ease: ease.out }}
-                />
+                <span ref={pill} aria-hidden className="absolute inset-0 rounded-full bg-stage-ink" />
               ) : null}
               <span className="relative">{tab.label}</span>
             </button>

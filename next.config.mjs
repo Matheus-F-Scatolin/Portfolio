@@ -55,6 +55,16 @@ const nextConfig = {
         source: "/film/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      // Named by content (components/home/PencilPortrait.tsx).
+      {
+        source: "/portrait-strokes.:hash.bin",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // Not versioned, so a replaced picture can take a day to reach a returning reader.
+      ...["/papers/:path*", "/gallery/school/:path*", "/portrait-pencil.webp"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      })),
     ];
   },
 };
