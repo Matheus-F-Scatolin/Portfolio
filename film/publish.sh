@@ -29,10 +29,36 @@ $PY - "$CHAPTERS" <<'EOF'
 import hashlib, json, pathlib, sys
 chapters = [p.split(":") for p in sys.argv[1].split()]
 counts = []
+
+def drawn(j):
+    # Anchors only on the frames where a label that uses them can show, with the
+    # same rules as place() in components/home/WorkFilm.tsx. The rest become 0.
+    A, live = j["anchors"], {}
+    def inside(k, f):
+        p = A[k][f] if k in A else 0
+        return bool(p) and 0 < p[0] < 1 and 0 < p[1] < 1
+    def alive(k, f):
+        a, v = j["appear"].get(k, 1), j["vanish"].get(k)
+        return (a <= 1 or f + 1 > a) and (not v or f + 1 < v)
+    for l in j["labels"]:
+        if l["type"] == "span":
+            show, edges, uses = l["show"], [l["a"], l["b"]], [l["a"], l["b"]]
+        elif l["type"] == "card":
+            k = l["k"]
+            show, edges, uses = k, [k + "_l", k + "_r"], [k, k + "_l", k + "_r"]
+        else:
+            show, edges, uses = l.get("show", l["k"]), [l["k"]], [l["k"]]
+        for f in range(j["frames"]):
+            if alive(show, f) and all(inside(k, f) for k in edges):
+                for k in uses:
+                    live.setdefault(k, set()).add(f)
+    return {k: [p if f in live[k] else 0 for f, p in enumerate(v)] for k, v in A.items() if k in live}
+
 for d, slug in chapters:
     j = json.load(open(f"film/out/{d}/film.json"))
     # anchors: [x, y] in 0..1 of the frame, or 0 when the point is behind the camera
     j["anchors"] = {k: [[round(p[0], 4), round(p[1], 4)] if p[2] > 0 else 0 for p in v] for k, v in j["anchors"].items()}
+    j["anchors"] = drawn(j)
     json.dump(j, open(f"public/film/{slug}/film.json", "w"), separators=(",", ":"))
     counts.append((slug, j["frames"]))
 with open("lib/film.ts", "w") as f:
