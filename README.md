@@ -9,7 +9,7 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind CSS 3 and framer-motion
 - A white page with dark "stage" panels, one accent color (`--signal`), Schibsted Grotesk for text and IBM Plex Mono for metadata.
 - Drawn details in graphite pencil: the hero portrait, the handwritten name and figures, highlighter marks in the graph, and a small drawing on each paper.
 - Motion is restrained: a short intro curtain that writes the name (once per session), a portrait that draws itself in the hero, heading wipes, and one scroll set piece.
-- **Pencil portrait** (`components/home/PencilPortrait.tsx`): a WebGL2 drawing made stroke by stroke from `public/portrait-pencil.bin`. `portrait-pencil.webp` is the still fallback.
+- **Pencil portrait** (`components/home/PencilPortrait.tsx`): a WebGL2 drawing made stroke by stroke from `public/portrait-strokes.<hash>.bin`. `portrait-pencil.webp` is the still fallback.
 - **Research papers** (`components/home/PaperFan.tsx`): a fan of papers on wide screens and a pile on small ones. Papers never change their stacking order while moving, so none passes through another. Keep it that way.
 - **Graph of Work** (`components/graph/`): a pinned section that runs a small Graph-RAG pipeline on the site's own profile. Real lines from `public/llms.txt` appear, entities are highlighted, the highlights become nodes of a knowledge graph, and a question is answered by walking it, with citations to llms.txt line numbers. Phones and reduced-motion users get the same chapters as static figures.
 - Everything respects `prefers-reduced-motion`.
@@ -43,7 +43,8 @@ lib/
   handNumbers.ts        the handwritten figures in Proof
 public/
   llms.txt              agent-readable Master Profile
-  portrait-pencil.*     strokes and still image of the hero portrait
+  portrait-strokes.*    strokes of the hero portrait, named by content
+  portrait-pencil.webp  its still image
   signature.svg         the finished handwritten name
   papers/               one drawing per research paper
   portrait.jpg          photo used in the social preview image
