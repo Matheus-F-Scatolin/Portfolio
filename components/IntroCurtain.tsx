@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { relative } from '@/lib/pencil';
 import { signature } from '@/lib/signature';
 
 // The pen starts at once and the full stop lands before the curtain begins to
@@ -58,7 +59,7 @@ export default function IntroCurtain() {
                     return (
                       <path
                         key={i}
-                        d={s.d}
+                        d={relative(s.d)}
                         pathLength={1}
                         className="pen-stroke"
                         strokeWidth={s.w}
@@ -72,7 +73,7 @@ export default function IntroCurtain() {
                     );
                   })}
                 </mask>
-                <path d={word.outline} fill="currentColor" mask={`url(#intro-word-${w})`} />
+                <path d={relative(word.outline)} fill="currentColor" mask={`url(#intro-word-${w})`} />
               </g>
             ))}
             <circle
