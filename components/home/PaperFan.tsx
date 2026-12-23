@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import Image from 'next/image';
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m as motion, useInView, useReducedMotion } from 'framer-motion';
 import CopyBibtexButton from '@/components/home/CopyBibtexButton';
 import { handLine, handLoop } from '@/lib/pencil';
 import type { Paper } from '@/lib/profile';
