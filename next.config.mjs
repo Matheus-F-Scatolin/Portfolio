@@ -1,16 +1,20 @@
 // Everything the site loads comes from its own origin. Scripts and styles
 // still need 'unsafe-inline': Next 14 inlines its bootstrap and the intro
-// script in app/layout.tsx, and framer-motion writes inline styles. The
-// Vercel analytics scripts load from /_vercel on production and from
-// va.vercel-scripts.com in development. Dev also needs eval and a websocket
-// for fast refresh, so the policy is only sent from production builds.
+// script in app/layout.tsx, and framer-motion writes inline styles. Inline
+// event handlers are not used, so they stay blocked. The Vercel analytics
+// scripts load from /_vercel on production; they need va.vercel-scripts.com
+// only in development, or if a dsn is ever set. Dev also needs eval and a
+// websocket for fast refresh, so the policy is only sent from production builds.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
+  "script-src 'self' 'unsafe-inline'",
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://va.vercel-scripts.com",
+  "connect-src 'self'",
+  "frame-src 'none'",
+  "worker-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -22,7 +26,8 @@ const security = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(), usb=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
@@ -31,6 +36,13 @@ const nextConfig = {
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],
+    // The optimizer is a public URL. Only what the pages ask for is allowed, so
+    // nobody can use up the image quota with other sizes, qualities or files.
+    qualities: [75],
+    localPatterns: [
+      { pathname: "/gallery/**", search: "" },
+      { pathname: "/previews/**", search: "" },
+    ],
   },
   async headers() {
     return [
